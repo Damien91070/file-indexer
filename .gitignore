@@ -1,0 +1,41 @@
+﻿.venv/
+__pycache__/
+/vlc/
+build/
+dist/
+release/
+*.sqlite3*
+*.log
+*.spec
+
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+*.ini
+.env
+
+# Archives and binaries
+*.zip
+*.7z
+*.exe
+*.dll
+*.msi
+*.pyc
+
+# Local configuration and secrets
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+settings.json
+config.local.json
+
+# IDE and temporary files
+.vscode/
+.idea/
+*.tmp
+*.bak
+Thumbs.db
+Desktop.ini

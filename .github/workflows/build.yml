@@ -1,0 +1,26 @@
+name: Windows build
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - run: choco install vlc --version=3.0.23 -y
+      - run: choco install innosetup --version=7.1.1 -y
+      - run: python -m venv .venv
+      - run: .venv/Scripts/python.exe -m pip install -r requirements-lock.txt
+      - run: .venv/Scripts/python.exe -m unittest discover -s tests
+      - shell: cmd
+        run: Compiler.cmd
+      - shell: cmd
+        run: Build-Setup.cmd
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FileIndexer-release
+          path: release/*
+          if-no-files-found: error
