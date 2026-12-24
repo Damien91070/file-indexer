@@ -1,8 +1,7 @@
 # Security
 
-Report suspected vulnerabilities privately through GitHub private vulnerability reporting if enabled. Do not include personal file paths, database contents, or credentials in public issues. Until private reporting is configured, request a private contact channel without disclosing exploit details.
+Report suspected vulnerabilities privately through GitHub private vulnerability reporting if enabled. Otherwise request a private contact channel without disclosing exploit details. Do not post credentials, private paths or database contents.
 
-Updates use HTTPS and a SHA-256 checksum from the same GitHub release. This is not independent publisher authentication. Automatic installation is suspended in 2.4.7. Release signing and real Windows upgrade testing remain pending.
+Version 2.4.7 does not execute downloaded update installers automatically. Optional update checks and manual GitHub release navigation remain available. HTTPS and a checksum obtained from the same release do not independently authenticate the publisher. Independent release signing, key management and upgrade validation are required before enabling automatic installation.
 
-
-Update installation / Installation des mises à jour: automatic execution is disabled in 2.4.7; manual release navigation remains available.
+Keep release credentials private and verify downloaded distribution checksums. Do not include personal data in release artifacts.
