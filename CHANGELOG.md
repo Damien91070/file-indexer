@@ -1,13 +1,15 @@
+# Changelog
+
 ## 2.4.7
 - Fix missing module import in preview request and result handlers.
+- Validate Windows CI build with pinned Python, VLC and Inno Setup; download and verify Inno Setup directly.
+- Finalize bilingual documentation; no functional changes.
 
 ## 2.4.6
 - Top-aligned image/PDF previews, automatic legacy Office conversion, Word tabs and wider table cells.
 
 ## 2.4.5
 - Native Office/ODF previews and optional LibreOffice PDF rendering.
-
-# Changelog
 
 ## 2.4.4
 - Pin Windows build environment and dependencies; keep automatic execution disabled.
