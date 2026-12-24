@@ -2,26 +2,30 @@
 
 [English](README.md)
 
-Recherche locale et réseau pour Windows x64, sans indexation cloud. Index SQLite FTS5, aperçu des documents, lecture multimédia LibVLC et détection de doublons SHA-256.
+File Indexer est un logiciel Windows x64 de recherche dans les dossiers locaux, les partages NAS et les lecteurs réseau accessibles. L'indexation SQLite FTS5 fonctionne localement, sans indexation cloud ni abonnement.
 
-## Utilisation
-Installez le Setup ou extrayez la version portable en conservant tous les fichiers. Python et VLC ne sont pas requis sur le poste cible. Sélectionnez un dossier, indexez-le puis recherchez par nom ou contenu (optionnel). Les doublons sont recherchés dans la racine actuellement indexée, avec filtres facultatifs. Le cache SHA-256 est facultatif et repose sur les métadonnées ; désactivez-le pour relire les fichiers. Aucune suppression automatique. Les réglages permettent de choisir la langue, le stockage local et les mises à jour GitHub. La version portable utilise également les données utilisateur locales.
+## Fonctionnalités
+- Recherche par nom ou dans le contenu des documents (indexation facultative).
+- Détection des doublons SHA-256, filtres et cache facultatif basé sur les métadonnées ; aucune suppression automatique.
+- Aperçus PDF, images, texte, Office et OpenDocument.
+- Lecture audio et vidéo intégrée avec LibVLC.
+- Rendu PDF facultatif via LibreOffice pour une meilleure fidélité ; les anciens formats DOC/XLS/PPT nécessitent LibreOffice.
+- Interface française et anglaise, stockage et décodage vidéo configurables.
+
+## Installation et utilisation
+Téléchargez l'installateur ou le ZIP portable depuis [GitHub Releases](https://github.com/Damien91070/file-indexer/releases) dès leur publication. Python et VLC ne sont pas requis séparément. Extrayez le ZIP localement en conservant tous les fichiers. La version portable utilise également les données utilisateur locales.
+
+Sélectionnez un dossier accessible, cliquez sur Indexer / Actualiser, puis recherchez. L'indexation du contenu est facultative. Conservez la base SQLite sur un disque local. Pour relire les fichiers lors de la recherche de doublons, désactivez le cache facultatif. Les aperçus Office natifs sont simplifiés ; les feuilles affichent jusqu'à 200 lignes et 30 colonnes. LibreOffice utilise une copie locale temporaire, un profil séparé et un délai maximal de 25 secondes, avec repli natif lorsque possible.
+
+La désinstallation conserve les données utilisateur. La recherche facultative de mises à jour GitHub nécessite Internet ; l'exécution automatique des installateurs est désactivée. Ouvrez manuellement la page des releases.
 
 ## Compilation
-Windows x64, Python 3.12, VLC x64 et Inno Setup 6 ou 7. Exécutez Installer.cmd, Compiler.cmd puis Build-Setup.cmd. Les fichiers de distribution et SHA-256 sont dans release/.
+Windows x64, Python 3.12.10, VLC 3.0.23 et Inno Setup 7.1.1. Exécutez Installer.cmd, Compiler.cmd puis Build-Setup.cmd. Les distributions et empreintes SHA-256 sont dans release/. Voir [l'environnement de compilation](BUILD_ENVIRONMENT.md).
 
 ## Statut
-Version candidate, redistribution publique non encore approuvée. Consultez THIRD_PARTY.md et RELEASE_CHECKLIST.md. Licence du projet retenue : AGPL-3.0-only. La conformité des licences tierces reste à valider.
+La compilation CI Windows de la V2.4.7 a réussi ; le mainteneur confirme les tests de l'installateur et du portable. La publication reste soumise aux [derniers contrôles](RELEASE_CHECKLIST.md).
 
+## Licence et développement
+GNU AGPL-3.0-only ; voir [LICENSE](LICENSE). Les composants tiers conservent leurs licences : [THIRD_PARTY.md](THIRD_PARTY.md). Développé et maintenu par Damien91070 avec l'assistance de ChatGPT (OpenAI). Les modifications sont soumises à la revue et aux tests du mainteneur.
 
-Update installation / Installation des mises à jour: automatic execution is disabled in 2.4.7; manual release navigation remains available.
-
-## Développement
-
-Développé et maintenu par Damien91070 avec l’assistance de ChatGPT (OpenAI). Les modifications sont soumises à la revue et aux tests du mainteneur.
-
-Office preview: choose built-in or optional installed LibreOffice (PDF). Built-in previews are simplified; spreadsheets show up to 200 rows and 30 columns per sheet. LibreOffice conversion uses a temporary local copy, a separate profile and a 25-second timeout; fallback to built-in on failure. Legacy DOC/XLS/PPT require LibreOffice. Content indexing is unchanged.
-
-## License / Licence
-
-Project license: GNU AGPL-3.0-only (https://www.gnu.org/licenses/agpl-3.0.html). Third-party components retain their own licenses.
+[Sécurité](SECURITY.md) · [Historique](CHANGELOG.md)
