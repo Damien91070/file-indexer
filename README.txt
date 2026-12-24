@@ -1,24 +1,65 @@
-# File Indexer 2.4.7 — release candidate
+# File Indexer 2.4.7
 
-Local and network file search for Windows x64, SQLite FTS5, document preview and embedded LibVLC. No cloud indexing or subscription. Optional GitHub update checks require internet access.
+English
 
-## Français
-Télécharger le Setup depuis GitHub Releases (après publication), puis lancer l'assistant. Python et VLC ne sont pas nécessaires sur le poste cible. La version portable se décompresse dans un dossier local ; conserver tous ses fichiers. Choisir un dossier local ou un lecteur réseau accessible, cliquer sur Indexer / Actualiser, puis rechercher par nom ou contenu. Le contenu doit être indexé explicitement. Les réglages permettent de choisir la langue, les chemins de stockage, le décodage vidéo et les mises à jour. La base SQLite doit de préférence rester sur un disque local. La désinstallation conserve les données utilisateur. L’installation automatique est suspendue en attendant la signature indépendante des releases.
+File Indexer est un logiciel Windows x64 de recherche dans les dossiers locaux, les partages NAS et les lecteurs réseau accessibles. L'indexation SQLite FTS5 fonctionne localement, sans indexation cloud ni abonnement.
 
-## English
-Download the Setup from GitHub Releases once published and run the wizard. No system Python or VLC is required. Extract the portable archive locally and keep all files together. Choose a local folder or accessible network drive, click Index / Refresh, then search by name or content. Content indexing is opt-in. Settings control language, storage, video decoding and updates. Keep the SQLite database on a local disk. Uninstall preserves user data. Automatic installation is suspended pending independent release signing.
+## Fonctionnalités
+- Recherche par nom ou dans le contenu des documents (indexation facultative).
+- Détection des doublons SHA-256, filtres et cache facultatif basé sur les métadonnées ; aucune suppression automatique.
+- Aperçus PDF, images, texte, Office et OpenDocument.
+- Lecture audio et vidéo intégrée avec LibVLC.
+- Rendu PDF facultatif via LibreOffice pour une meilleure fidélité ; les anciens formats DOC/XLS/PPT nécessitent LibreOffice.
+- Interface française et anglaise, stockage et décodage vidéo configurables.
 
-## Build / Compilation
-Windows x64, Python 3.12 x64, VLC x64 and Inno Setup 6 or 7. Run Installer.cmd, Compiler.cmd, Build-Setup.cmd. The last script creates the installer, portable ZIP and SHA-256 files in release/. GitHub Actions builds artifacts manually without publishing. Publish matching installer and checksum assets only after validation. Do not commit local databases, logs or credentials. See THIRD_PARTY.md before distributing binaries.
+## Installation et utilisation
+Téléchargez l'installateur ou le ZIP portable depuis GitHub Releases dès leur publication. Python et VLC ne sont pas requis séparément. Extrayez le ZIP localement en conservant tous les fichiers. La version portable utilise également les données utilisateur locales.
 
-## Release status / État
-Development candidate, not yet approved for public redistribution. The maintainer has selected AGPL-3.0-only; third-party compliance remains pending. Test clean installation, document/media previews, upgrade, automatic update and uninstall on Windows before publication.
+Sélectionnez un dossier accessible, cliquez sur Indexer / Actualiser, puis recherchez. L'indexation du contenu est facultative. Conservez la base SQLite sur un disque local. Pour relire les fichiers lors de la recherche de doublons, désactivez le cache facultatif. Les aperçus Office natifs sont simplifiés ; les feuilles affichent jusqu'à 200 lignes et 30 colonnes. LibreOffice utilise une copie locale temporaire, un profil séparé et un délai maximal de 25 secondes, avec repli natif lorsque possible.
 
+La désinstallation conserve les données utilisateur. La recherche facultative de mises à jour GitHub nécessite Internet ; l'exécution automatique des installateurs est désactivée. Ouvrez manuellement la page des releases.
 
-Update installation / Installation des mises à jour: automatic execution is disabled in 2.4.7; manual release navigation remains available.
+## Compilation
+Windows x64, Python 3.12.10, VLC 3.0.23 et Inno Setup 7.1.1. Exécutez Installer.cmd, Compiler.cmd puis Build-Setup.cmd. Les distributions et empreintes SHA-256 sont dans release/. Voir l'environnement de compilation.
 
-Office preview: choose built-in or optional installed LibreOffice (PDF). Built-in previews are simplified; spreadsheets show up to 200 rows and 30 columns per sheet. LibreOffice conversion uses a temporary local copy, a separate profile and a 25-second timeout; fallback to built-in on failure. Legacy DOC/XLS/PPT require LibreOffice. Content indexing is unchanged.
+## Statut
+La compilation CI Windows de la V2.4.7 a réussi ; le mainteneur confirme les tests de l'installateur et du portable. La publication reste soumise aux derniers contrôles.
 
-## License / Licence
+## Licence et développement
+GNU AGPL-3.0-only ; voir LICENSE. Les composants tiers conservent leurs licences : THIRD_PARTY.md. Développé et maintenu par Damien91070 avec l'assistance de ChatGPT (OpenAI). Les modifications sont soumises à la revue et aux tests du mainteneur.
 
-Project license: GNU AGPL-3.0-only (https://www.gnu.org/licenses/agpl-3.0.html). Third-party components retain their own licenses.
+Sécurité · Historique
+
+--- English ---
+
+# File Indexer 2.4.7
+
+Français
+
+File Indexer is a Windows x64 application for searching local folders, NAS shares and accessible network drives. Indexing runs locally using SQLite FTS5, without cloud indexing or subscriptions.
+
+## Features
+- Search by filename or optionally indexed document content.
+- SHA-256 duplicate detection with filters and optional metadata-based hash cache; no automatic deletion.
+- Preview PDF, images, text, Office and OpenDocument files.
+- Embedded LibVLC audio and video playback.
+- Optional LibreOffice PDF rendering for improved Office fidelity; legacy DOC/XLS/PPT require LibreOffice.
+- French and English interface, configurable storage and video decoding.
+
+## Installation and use
+Download the installer or portable ZIP from GitHub Releases when available. No separate Python or VLC installation is required. Extract the portable archive locally and keep all files together. Portable mode also uses local user data.
+
+Choose an accessible folder, select Index / Refresh, then search. Content indexing is opt-in. Keep the SQLite database on a local disk. For duplicate detection, disable the optional hash cache to reread files. Built-in Office previews are simplified; spreadsheets display up to 200 rows and 30 columns per sheet. LibreOffice conversion uses a temporary local copy, separate profile and 25-second timeout, with built-in fallback where supported.
+
+Uninstall preserves user data. Optional GitHub update checks require internet access; automatic installer execution is disabled. Open the release page manually.
+
+## Build
+Windows x64, Python 3.12.10, VLC 3.0.23 and Inno Setup 7.1.1. Run Installer.cmd, Compiler.cmd and Build-Setup.cmd. Outputs and SHA-256 checksums are in release/. See build environment.
+
+## Project status
+Version 2.4.7 has passed the Windows CI build; the maintainer reports successful installer and portable tests. Public distribution is subject to the remaining release checks.
+
+## License and development
+GNU AGPL-3.0-only; see LICENSE. Third-party components retain their own licenses; see THIRD_PARTY.md. Developed and maintained by Damien91070 with assistance from OpenAI ChatGPT. Changes are subject to maintainer review and testing.
+
+Security · Changelog
