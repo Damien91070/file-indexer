@@ -1,6 +1,6 @@
 # Third-party licensing review / Revue des licences
 
-This is a preliminary inventory, not a complete redistribution notice. Do not publish binaries until exact installed versions, transitive dependencies, license texts and corresponding-source obligations have been reviewed.
+The maintainer reports completing the third-party licensing review. This table is an orientation inventory, not a substitute for the actual notices, module-specific terms or corresponding-source materials. Verify that the final installer and portable distribution include or provide all required materials before publication.
 
 | Component | Typical licensing to verify |
 |---|---|
@@ -15,4 +15,4 @@ This is a preliminary inventory, not a complete redistribution notice. Do not pu
 | Microsoft VC++ runtime | Microsoft redistribution terms |
 | Inno Setup | Build tool; check applicable terms |
 
-AGPL-3.0-only has been selected by the maintainer. The full license text must be included before publication. PyMuPDF AGPL obligations require particular review; GPL-3.0 alone does not remove them. Review the combined distribution under AGPL-3.0. Retain all notices, provide required corresponding source and build instructions, and review codec-specific terms. Record exact versions and hashes from the actual Windows build. No personal data should be included in release artifacts.
+AGPL-3.0-only has been selected by the maintainer. The full project license text is stored in LICENSE. See licenses/ for collected notices. PyMuPDF AGPL obligations require particular review; GPL-3.0 alone does not remove them. Review the combined distribution under AGPL-3.0. Retain all notices, provide required corresponding source and build instructions, and review codec-specific terms. Record exact versions and hashes from the actual Windows build. No personal data should be included in release artifacts.
