@@ -194,6 +194,7 @@ class Window(QWidget):
   r=QHBoxLayout(); self.cat=QComboBox(); self.cat.addItems([tr(x) for x in ['Tous']+list(CATS)]); r.addWidget(self.cat); self.minimum=QSpinBox(); self.minimum.setRange(0,100000000); self.minimum.setSuffix(tr(' Mio min.')); r.addWidget(self.minimum); self.days=QSpinBox(); self.days.setRange(0,36500); self.days.setSuffix(tr(' jours max.')); self.days.setSpecialValueText(tr('Toutes dates')); r.addWidget(self.days); self.auto=QComboBox(); self.auto.addItems([tr('Auto : désactivé'),tr('Auto : 15 min'),tr('Auto : 60 min')]); r.addWidget(self.auto); l.addLayout(r)
   self.progress=QProgressBar(); self.progress.setRange(0,0); self.progress.hide(); l.addWidget(self.progress)
   self.table=QTableWidget(0,6); self.table.setHorizontalHeaderLabels([tr('Nom'),'Extension',tr('Taille'),tr('Modification'),tr('Chemin'),tr('Contenu')]); self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers); self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows); self.table.horizontalHeader().setSectionResizeMode(4,QHeaderView.ResizeMode.Stretch); self.setup_preview(l)
+  self.root.editingFinished.connect(self.save_root)
   self.build_actions(l)
   self.status=QLabel(tr('Prêt')); l.addWidget(self.status); self.count=QLabel(); l.addWidget(self.count)
   self.debounce=QTimer(self); self.debounce.setSingleShot(True); self.debounce.timeout.connect(self.refresh)
@@ -394,7 +395,14 @@ class Window(QWidget):
   initial=self.root.text().strip()
   if not os.path.isdir(initial): initial=str(Path.home())
   path=QFileDialog.getExistingDirectory(self,tr('Parcourir…'),initial)
-  if path: self.root.setText(os.path.normpath(path))
+  if path:
+   self.root.setText(os.path.normpath(path))
+   self.save_root()
+ def save_root(self):
+  path=self.root.text().strip()
+  if path:
+   self.settings.setValue('index/root',path)
+   self.settings.sync()
  def rootpath(self): return os.path.normcase(os.path.abspath(self.root.text().strip()))
  def start(self):
   if not self.go.isEnabled(): return
@@ -595,7 +603,7 @@ class Window(QWidget):
  def closeEvent(self,e):
   if self.worker and self.worker.is_alive(): self.stop.set(); QMessageBox.information(self,tr('Indexation'),tr('Arrêt demandé. Attends la fin de la lecture réseau puis ferme la fenêtre.')); e.ignore()
   else:
-   self.stop_media(); self.settings.setValue("window/geometry",self.saveGeometry()); self.settings.setValue("window/split",self.split.saveState()); self.settings.sync()
+   self.save_root(); self.stop_media(); self.settings.setValue("window/geometry",self.saveGeometry()); self.settings.setValue("window/split",self.split.saveState()); self.settings.sync()
    self.release_engine()
    if self.vlc_dll is not None: self.vlc_dll.close()
    self.c.close(); e.accept()

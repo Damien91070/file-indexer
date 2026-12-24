@@ -167,3 +167,11 @@ Transmettre ce document, le ZIP des sources ou l'accès au dépôt, le commit ac
 - [ ] Valider la version publique définitive.
 - [ ] Créer le script PowerShell d'archivage complet et sauvegarder sur NAS.
 - [ ] Rendre le dépôt public et publier la première release officielle.
+
+## Addendum - v2.4.8
+
+- Last indexing folder persisted through QSettings.
+- Source-only release detection supported.
+- Automatic installer execution remains disabled.
+- Maintainer reports 10 automated tests passed and successful manual folder persistence tests.
+- Public binary redistribution review remains pending.

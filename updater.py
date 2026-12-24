@@ -3,7 +3,7 @@ import hashlib, json, re, tempfile, urllib.request, subprocess, sys
 from pathlib import Path
 from urllib.error import HTTPError
 class ReleaseUnavailable(Exception): pass
-VERSION='2.4.7'
+VERSION='2.4.8'
 REPO='Damien91070/file-indexer'
 API=f'https://api.github.com/repos/{REPO}/releases/latest'
 def version(s):
@@ -22,11 +22,18 @@ def check():
  name='FileIndexer-Setup-v'+'.'.join(map(str,v))+'-x64.exe'
  assets={a['name']:a['browser_download_url'] for a in release['assets']}
  def asset(n):
-  u=assets[n]
+  u=assets.get(n)
+  if u is None: return None
   if not u.startswith(f'https://github.com/{REPO}/releases/download/'): raise ValueError('Unexpected asset URL')
   return u
- return (release['tag_name'],asset(name),asset(name+'.sha256'))
+ installer=asset(name)
+ checksum=asset(name+'.sha256')
+ if not installer or not checksum:
+  return (release['tag_name'],None,None)
+ return (release['tag_name'],installer,checksum)
 def download(info,progress=None):
+ if not info[1] or not info[2]:
+  raise ReleaseUnavailable('No installer available for this release')
  with fetch(info[2]) as r: expected=r.read(4096).decode().split()[0].lower()
  if not re.fullmatch('[0-9a-f]{64}',expected): raise ValueError('Invalid SHA-256')
  folder=Path(tempfile.mkdtemp(prefix='FileIndexer-update-')); p=folder/'setup.exe'; h=hashlib.sha256()

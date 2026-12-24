@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.8
+- Remember the last selected or manually entered indexing folder.
+- Save the indexing folder when closing the application.
+- Preserve saved paths when network shares are unavailable.
+- Detect new GitHub releases without precompiled installers.
+- Add six automated update regression tests.
+- Keep automatic installer execution disabled.
+
 ## 2.4.7
 - Fix missing module import in preview request and result handlers.
 - Validate Windows CI build with pinned Python, VLC and Inno Setup; download and verify Inno Setup directly.

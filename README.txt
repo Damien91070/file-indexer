@@ -1,4 +1,4 @@
-# File Indexer 2.4.7
+# File Indexer 2.4.8
 
 English
 
@@ -32,7 +32,7 @@ Sécurité · Historique
 
 --- English ---
 
-# File Indexer 2.4.7
+# File Indexer 2.4.8
 
 Français
 

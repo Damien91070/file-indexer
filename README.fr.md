@@ -1,4 +1,4 @@
-# File Indexer 2.4.7
+# File Indexer 2.4.8
 
 [English](README.md)
 
@@ -35,3 +35,9 @@ GNU AGPL-3.0-only ; voir [LICENSE](LICENSE). Les composants tiers conservent leu
 Consultez [THIRD_PARTY_SOURCES.md](THIRD_PARTY_SOURCES.md)
 pour les references des sources tierces et les informations
 relatives a leur redistribution.
+
+## Nouveautes de la v2.4.8
+
+- Memorisation automatique du dernier dossier d'indexation.
+- Detection des nouvelles releases GitHub contenant uniquement les sources.
+- Distribution publique des binaires suspendue dans l'attente de la validation des licences tierces.

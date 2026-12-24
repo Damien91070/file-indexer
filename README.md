@@ -1,4 +1,4 @@
-# File Indexer 2.4.7
+# File Indexer 2.4.8
 
 [Français](README.fr.md)
 
@@ -34,3 +34,9 @@ GNU AGPL-3.0-only; see [LICENSE](LICENSE). Third-party components retain their o
 
 See [THIRD_PARTY_SOURCES.md](THIRD_PARTY_SOURCES.md)
 for upstream source references and redistribution information.
+
+## Changes in v2.4.8
+
+- Automatically remembers the last indexing folder.
+- Supports update notifications for source-only GitHub releases.
+- Precompiled public binaries remain unavailable pending redistribution review.
