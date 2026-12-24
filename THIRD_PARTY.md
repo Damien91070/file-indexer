@@ -16,3 +16,15 @@ The maintainer reports completing the third-party licensing review. This table i
 | Inno Setup | Build tool; check applicable terms |
 
 AGPL-3.0-only has been selected by the maintainer. The full project license text is stored in LICENSE. See licenses/ for collected notices. PyMuPDF AGPL obligations require particular review; GPL-3.0 alone does not remove them. Review the combined distribution under AGPL-3.0. Retain all notices, provide required corresponding source and build instructions, and review codec-specific terms. Record exact versions and hashes from the actual Windows build. No personal data should be included in release artifacts.
+
+## Corresponding source information
+
+See [THIRD_PARTY_SOURCES.md](THIRD_PARTY_SOURCES.md)
+for upstream source archives, exact versions and SHA-256 hashes.
+
+The maintainer retains private archival copies of the six
+principal upstream source archives.
+
+Final verification of corresponding source materials,
+module-specific licenses and public availability remains
+required before binary publication.

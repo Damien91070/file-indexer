@@ -17,3 +17,15 @@
 - [ ] Rebuild final documentation commit, verify checksums and test final packages.
 - [ ] Archive complete project and tools; verify NAS backup.
 - [ ] Approve final public version, change repository visibility and publish matching release assets.
+
+## Additional release preparation
+
+- [x] Inventory bundled Qt libraries and plugins.
+- [x] Identify exact PyMuPDF and MuPDF versions.
+- [x] Archive six principal upstream source distributions.
+- [x] Generate source archive inventory and SHA-256 hashes.
+- [x] Document upstream source references.
+- [ ] Verify complete corresponding source materials.
+- [ ] Establish compliant public source availability.
+- [ ] Verify final bundled notices and licenses.
+- [ ] Validate rebuilt installer and portable packages.

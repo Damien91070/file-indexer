@@ -29,3 +29,8 @@ Version 2.4.7 has passed the Windows CI build; the maintainer reports successful
 GNU AGPL-3.0-only; see [LICENSE](LICENSE). Third-party components retain their own licenses; see [THIRD_PARTY.md](THIRD_PARTY.md). Developed and maintained by Damien91070 with assistance from OpenAI ChatGPT. Changes are subject to maintainer review and testing.
 
 [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
+
+## Third-party source information
+
+See [THIRD_PARTY_SOURCES.md](THIRD_PARTY_SOURCES.md)
+for upstream source references and redistribution information.

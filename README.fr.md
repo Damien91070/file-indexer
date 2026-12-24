@@ -29,3 +29,9 @@ La compilation CI Windows de la V2.4.7 a réussi ; le mainteneur confirme les te
 GNU AGPL-3.0-only ; voir [LICENSE](LICENSE). Les composants tiers conservent leurs licences : [THIRD_PARTY.md](THIRD_PARTY.md). Développé et maintenu par Damien91070 avec l'assistance de ChatGPT (OpenAI). Les modifications sont soumises à la revue et aux tests du mainteneur.
 
 [Sécurité](SECURITY.md) · [Historique](CHANGELOG.md)
+
+## Sources des composants tiers
+
+Consultez [THIRD_PARTY_SOURCES.md](THIRD_PARTY_SOURCES.md)
+pour les references des sources tierces et les informations
+relatives a leur redistribution.

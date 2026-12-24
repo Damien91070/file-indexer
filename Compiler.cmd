@@ -9,6 +9,12 @@ robocopy vlc dist\FileIndexer\vlc /E /R:1 /W:1 /XF plugins.dat
 if errorlevel 8 goto fail
 if exist "dist\FileIndexer\vlc\plugins\plugins.dat" del /f /q "dist\FileIndexer\vlc\plugins\plugins.dat"
 if exist "dist\FileIndexer\vlc\plugins\plugins.dat" goto fail
+copy /Y LICENSE "dist\FileIndexer\LICENSE" || goto fail
+copy /Y THIRD_PARTY.md "dist\FileIndexer\THIRD_PARTY.md" || goto fail
+copy /Y THIRD_PARTY_SOURCES.md "dist\FileIndexer\THIRD_PARTY_SOURCES.md" || goto fail
+copy /Y README.txt "dist\FileIndexer\README.txt" || goto fail
+robocopy licenses dist\FileIndexer\licenses /E /R:1 /W:1
+if errorlevel 8 goto fail
 echo Compilation et integration VLC terminees.
 if not defined CI pause
 exit /b 0
