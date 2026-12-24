@@ -175,3 +175,13 @@ Transmettre ce document, le ZIP des sources ou l'accès au dépôt, le commit ac
 - Automatic installer execution remains disabled.
 - Maintainer reports 10 automated tests passed and successful manual folder persistence tests.
 - Public binary redistribution review remains pending.
+
+
+## Version 2.4.9
+
+- Automatic update notification at startup.
+- Localized update dialog with version information.
+- Source-only release support retained.
+- Source-only public distribution policy retained.
+- Automatic installer execution remains disabled.
+- Maintainer validated the simulated v2.4.10 notification.

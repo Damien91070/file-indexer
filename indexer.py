@@ -327,9 +327,26 @@ class Window(QWidget):
     if manual: QMessageBox.information(self,tr('Mises à jour'),tr('Aucune mise à jour disponible.'))
     return
    self.update_label.setText(tr('Version disponible : ')+value[0])
-   if manual:
-    if QMessageBox.question(self,tr('Mises à jour'),tr('Ouvrir les releases GitHub ?'))==QMessageBox.StandardButton.Yes:
-     __import__('webbrowser').open('https://github.com/'+updater.REPO+'/releases')
+   self.show_update_dialog(value)
+ def show_update_dialog(self,info):
+  box=QMessageBox(self)
+  box.setIcon(QMessageBox.Icon.Information)
+  box.setWindowTitle(tr('Une mise \u00e0 jour est disponible !'))
+  box.setText(tr('Version install\u00e9e : ')+updater.VERSION+'\n'+tr('Nouvelle version : ')+info[0])
+  if info[1] and info[2]:
+   download=box.addButton(tr('T\u00e9l\u00e9charger'),QMessageBox.ButtonRole.ActionRole)
+   install=box.addButton(tr('T\u00e9l\u00e9charger et installer'),QMessageBox.ButtonRole.ActionRole)
+   install.setEnabled(False)
+   install.setToolTip(tr('Installation suspendue : signature requise.'))
+  else:
+   box.setInformativeText(tr('Cette version est disponible uniquement sous forme de sources.'))
+   download=box.addButton(tr('Ouvrir GitHub'),QMessageBox.ButtonRole.ActionRole)
+  later=box.addButton(tr('Plus tard'),QMessageBox.ButtonRole.RejectRole)
+  box.setDefaultButton(later)
+  box.setEscapeButton(later)
+  box.exec()
+  if box.clickedButton()==download:
+   __import__('webbrowser').open('https://github.com/'+updater.REPO+'/releases')
  def schedule(self,i):
   self.auto_timer.stop()
   if i: self.auto_timer.start([0,15,60][i]*60000)

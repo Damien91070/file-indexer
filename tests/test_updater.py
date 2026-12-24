@@ -9,5 +9,5 @@ class Updates(unittest.TestCase):
                 updater.launch('setup.exe', True)
             popen.assert_not_called()
     def test_versions(self):
-        self.assertGreater(updater.version('v2.4.9'), updater.version(updater.VERSION))
+        self.assertGreater(updater.version('v2.4.10'), updater.version(updater.VERSION))
         self.assertIsNone(updater.version('v2.4.5-beta'))

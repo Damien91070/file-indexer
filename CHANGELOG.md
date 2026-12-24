@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.9
+- Display an update notification at startup when a newer stable release is available.
+- Show installed and available versions.
+- Add localized French and English update dialogs.
+- Explain source-only releases and offer GitHub navigation.
+- Keep automatic installer execution disabled.
+
+
 ## 2.4.8
 - Remember the last selected or manually entered indexing folder.
 - Save the indexing folder when closing the application.

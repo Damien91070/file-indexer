@@ -1,4 +1,4 @@
-# File Indexer 2.4.8
+# File Indexer 2.4.9
 
 [English](README.md)
 
@@ -17,7 +17,7 @@ Téléchargez l'installateur ou le ZIP portable depuis [GitHub Releases](https:/
 
 Sélectionnez un dossier accessible, cliquez sur Indexer / Actualiser, puis recherchez. L'indexation du contenu est facultative. Conservez la base SQLite sur un disque local. Pour relire les fichiers lors de la recherche de doublons, désactivez le cache facultatif. Les aperçus Office natifs sont simplifiés ; les feuilles affichent jusqu'à 200 lignes et 30 colonnes. LibreOffice utilise une copie locale temporaire, un profil séparé et un délai maximal de 25 secondes, avec repli natif lorsque possible.
 
-La désinstallation conserve les données utilisateur. La recherche facultative de mises à jour GitHub nécessite Internet ; l'exécution automatique des installateurs est désactivée. Ouvrez manuellement la page des releases.
+La désinstallation conserve les données utilisateur. La recherche facultative de mises à jour GitHub nécessite Internet ; l'exécution automatique des installateurs est désactivée. Une notification propose d'ouvrir GitHub lorsqu'une nouvelle version est disponible.
 
 ## Compilation
 Windows x64, Python 3.12.10, VLC 3.0.23 et Inno Setup 7.1.1. Exécutez Installer.cmd, Compiler.cmd puis Build-Setup.cmd. Les distributions et empreintes SHA-256 sont dans release/. Voir [l'environnement de compilation](BUILD_ENVIRONMENT.md).

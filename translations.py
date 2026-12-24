@@ -14,3 +14,16 @@ EN.update({'Annuler':'Cancel','Enregistrer':'Save','OK':'OK','Audio':'Audio'})
 EN.update({'Ouvrir les releases GitHub ?':'Open GitHub releases?', 'Installation automatique suspendue : signature requise.':'Automatic installation suspended: signature required.'})
 
 EN.update({"Aperçu intégré":"Built-in preview","Format ancien : LibreOffice nécessaire.":"Legacy format: LibreOffice required."})
+
+
+EN.update({
+    "Une mise \u00e0 jour est disponible !": "An update is available!",
+    "Version install\u00e9e : ": "Installed version: ",
+    "Nouvelle version : ": "New version: ",
+    "T\u00e9l\u00e9charger": "Download",
+    "T\u00e9l\u00e9charger et installer": "Download and install",
+    "Installation suspendue : signature requise.": "Installation disabled: signature required.",
+    "Ouvrir GitHub": "Open GitHub",
+    "Plus tard": "Later",
+    "Cette version est disponible uniquement sous forme de sources.": "This release is available as source code only."
+})
