@@ -185,3 +185,163 @@ Transmettre ce document, le ZIP des sources ou l'accès au dépôt, le commit ac
 - Source-only public distribution policy retained.
 - Automatic installer execution remains disabled.
 - Maintainer validated the simulated v2.4.10 notification.
+
+## Backup infrastructure and recovery - 2026-12-24
+
+### Current project status
+
+- Current application version: 2.4.9.
+- Maintainer: Damien91070.
+- Repository: https://github.com/Damien91070/file-indexer
+- License: AGPL-3.0-only.
+- Development assisted by OpenAI ChatGPT.
+- Windows compilation and installation validated by maintainer.
+- Automatic update notification validated with simulated v2.4.10.
+- Public releases must remain source-only until redistribution compliance is resolved.
+
+### Development environment
+
+- Project directory: G:\a trier\FileIndexer
+- Python: 3.12.10 x64.
+- Virtual environment: .venv
+- VLC: 3.0.23 x64.
+- Inno Setup: 7.1.1.
+- 7-Zip: 26.03 x64.
+- Operating system: Windows 11 Pro.
+- NAS: Ugreen DXP6800 Pro, Debian 13, OMV 8, RAID 10.
+- NAS mapped drive: K:\
+- Run application and backup scripts without elevation to preserve mapped drive access.
+
+### NAS backup layout
+
+Root directory:
+K:\04 - Projets\Développement\FileIndexer
+
+Subdirectories:
+- Archives: complete development ZIP archives and SHA256 files.
+- Sources tierces: original third-party source archives and inventory.
+
+Backup scripts:
+- Archive-FileIndexer.ps1
+- Create Backup Archive File Indexer.bat
+- Create Full Backup File Indexer.bat
+- Create Complete Backup File Indexer.bat
+
+### Backup script responsibilities
+
+Archive-FileIndexer.ps1:
+- Detects application version from updater.py.
+- Checks Git working tree and origin/main synchronization.
+- Checks installer and portable package SHA256.
+- Archives the entire development directory, including .git,
+  .venv, VLC, build files, releases and documentation.
+- Tests the ZIP archive with 7-Zip.
+- Copies the archive to the NAS using a temporary partial file.
+- Verifies the copied archive SHA256.
+- Retains the local temporary archive.
+- Does not automatically delete previous backups.
+
+Create Backup Archive File Indexer.bat:
+- Calls Archive-FileIndexer.ps1.
+- Uses the Archives subdirectory beside the BAT.
+
+Create Full Backup File Indexer.bat:
+- Detects version from the local development project.
+- Compresses the entire NAS FileIndexer directory.
+- Uses 7-Zip LZMA2, compression level 5, multithreading.
+- Creates the archive outside the source directory.
+- Tests archive integrity and generates SHA256.
+
+Create Complete Backup File Indexer.bat:
+- Runs development backup first.
+- Runs global NAS backup second.
+- Stops on a reported failure.
+- Requires interactive OUI confirmations.
+- Does not delete existing archives.
+
+### Standard release and backup workflow
+
+1. Update application code and version metadata.
+2. Run automated tests.
+3. Run Compiler.cmd.
+4. Run Build-Setup.cmd.
+5. Verify installer and portable SHA256.
+6. Install and validate the application.
+7. Commit and push source code to GitHub main.
+8. Publish source-only GitHub release.
+9. Run Create Complete Backup File Indexer.bat.
+10. Verify the resulting archive and SHA256.
+11. Confirm independent backup to the Windows backup server.
+
+### Last verified global archive
+
+FileIndexer-v2.4.9-FULL-20261224-025448.7z
+
+Location:
+K:\04 - Projets\Développement
+
+Size: 4.81 GiB.
+
+SHA256:
+CDE44E4970FBF739D704B4EA50A0E703C3FE384274E16047AF16878B98403E13
+
+Archive integrity test: passed.
+Full development restoration test: pending.
+
+### Recovery procedure
+
+1. Verify the FULL archive SHA256 against its sidecar.
+2. Test the FULL archive using 7-Zip.
+3. Extract the FULL archive to a temporary directory.
+4. Locate the latest development ZIP inside Archives.
+5. Verify the development ZIP SHA256 and integrity.
+6. Extract the development ZIP.
+7. Restore the project to G:\a trier\FileIndexer.
+8. Restore the NAS backup directory and scripts.
+9. Verify Git status, history and remote configuration.
+10. Verify Python, VLC and Inno Setup versions.
+11. Recreate .venv if the restored environment is unusable.
+12. Install dependencies from requirements-lock.txt if required.
+13. Run automated tests and rebuild the application.
+14. Validate installer, portable package and application.
+
+Python virtual environments are not guaranteed to be portable.
+Original development tool installers are not guaranteed to be included.
+
+Application SQLite data and Windows preferences are separate
+from development backups and require independent protection.
+
+### Remaining development tasks
+
+- Integrated update download with progress.
+- Download and install workflow.
+- Independent installer signature verification.
+- Secure automatic installation.
+- Application shutdown and restart during updates.
+- Third-party binary redistribution compliance.
+- Real-world update detection after public release.
+- Full backup restoration test.
+
+Automatic installer execution must remain disabled until
+installer authenticity can be independently verified.
+
+### Backup policy
+
+The NAS is backed up daily at 23:00 to a separate 10 TB HDD
+on the Windows 11 backup server.
+
+Confirm that the FULL archives and SHA256 files are included.
+
+Do not delete the original development and NAS directories
+until restoration and independent backup have been validated.
+
+### Future ChatGPT handover
+
+Provide DEVELOPMENT_HANDOVER.md and the GitHub repository URL.
+Provide the actual BAT and PowerShell scripts when modifying backups.
+Consult CHANGELOG.md, BUILD_ENVIRONMENT.md, requirements-lock.txt,
+THIRD_PARTY.md, THIRD_PARTY_SOURCES.md and RELEASE_CHECKLIST.md.
+
+Do not assume previous ChatGPT conversations are available.
+Inspect current source files before applying new modifications.
+
