@@ -3,7 +3,7 @@ import hashlib, json, re, tempfile, urllib.request, subprocess, sys
 from pathlib import Path
 from urllib.error import HTTPError
 class ReleaseUnavailable(Exception): pass
-VERSION='2.4.9'
+VERSION='2.4.14'
 REPO='Damien91070/file-indexer'
 API=f'https://api.github.com/repos/{REPO}/releases/latest'
 def version(s):

@@ -1,3 +1,4 @@
+import filter_ui
 import updater
 import office_preview
 from translations import EN
@@ -19,6 +20,8 @@ MEDIA={".mp4",".mkv",".avi",".mov",".wmv",".m4v",".webm",".mpeg",".mpg",".ts",".
 
 def connect():
  c=sqlite3.connect(DB,timeout=30); c.execute('PRAGMA journal_mode=WAL'); c.execute('CREATE TABLE IF NOT EXISTS files(id INTEGER PRIMARY KEY,path TEXT UNIQUE,root TEXT,name TEXT,ext TEXT,size INTEGER,mtime INTEGER,content TEXT,status TEXT,seen INTEGER)'); c.execute('CREATE INDEX IF NOT EXISTS root_idx ON files(root,seen)'); c.execute("CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(name,path,content,content='files',content_rowid='id',tokenize='unicode61 remove_diacritics 2')")
+ c.execute("CREATE INDEX IF NOT EXISTS results_size ON files(root,size)")
+ c.execute("CREATE INDEX IF NOT EXISTS results_name ON files(root,name COLLATE NOCASE)")
  c.executescript('''CREATE TRIGGER IF NOT EXISTS ai AFTER INSERT ON files BEGIN INSERT INTO search(rowid,name,path,content) VALUES(new.id,new.name,new.path,new.content); END; CREATE TRIGGER IF NOT EXISTS ad AFTER DELETE ON files BEGIN INSERT INTO search(search,rowid,name,path,content) VALUES('delete',old.id,old.name,old.path,old.content); END; CREATE TRIGGER IF NOT EXISTS au AFTER UPDATE OF name,path,content ON files BEGIN INSERT INTO search(search,rowid,name,path,content) VALUES('delete',old.id,old.name,old.path,old.content); INSERT INTO search(rowid,name,path,content) VALUES(new.id,new.name,new.path,new.content); END;'''); return c
 
 def extract(p,ext,size):
@@ -68,7 +71,7 @@ def fmt_date(n):
 CATS={'Documents':TEXT|{'.pdf','.docx','.xlsx','.doc','.xls','.pptx','.odt'},'Images':{'.jpg','.jpeg','.png','.gif','.webp','.heic','.bmp','.tiff'},'Vidéos':{'.mp4','.mkv','.avi','.mov','.wmv','.m4v'},'Audio':{'.mp3','.flac','.wav','.aac','.ogg'},'Archives':{'.zip','.rar','.7z','.tar','.gz','.iso'}}
 
 def scan(root,content,stop,events):
- c=None; count=errors=0; stamp=time.time_ns(); complete=True; started=time.monotonic(); anomalies=0
+ c=None; count=errors=0; stamp=__import__("secrets").randbits(63); complete=True; started=time.monotonic(); anomalies=0
  try:
   if not os.path.isdir(root): raise OSError('Lecteur inaccessible : index conservé')
   c=connect(); stack=[root]
@@ -102,18 +105,35 @@ def scan(root,content,stop,events):
  finally:
   if c: c.close()
 
-def find(c,root,q,ext,body,cat="Tous",minimum=0,days=0):
+def find(c,root,q,ext,body,cat="Tous",minimum=0,days=0,period=None,*,column=0,descending=False,min_bytes=None,limit=5000,page=1,paged=False):
  sql='SELECT path,name,ext,size,mtime,status FROM files WHERE root=?'; args=[root]
  if cat in CATS:
   exts=sorted(CATS[cat]); sql+=' AND ext IN ('+','.join('?' for _ in exts)+')'; args.extend(exts)
- if minimum: sql+=' AND size>=?'; args.append(minimum*1024*1024)
- if days: sql+=' AND mtime>=?'; args.append(time.time_ns()-days*86400*10**9)
+ threshold=minimum*1048576 if min_bytes is None else min_bytes
+ if threshold>2**63-1: return ([],0,1) if paged else []
+ if threshold: sql+=' AND size>=?'; args.append(threshold)
+ if period: sql+=' AND mtime>=? AND mtime<?'; args.extend(filter_ui.bounds(period))
+ elif days: sql+=' AND mtime>=?'; args.append(time.time_ns()-days*86400*10**9)
  if ext.strip(): sql+=' AND ext=?'; args.append('.'+ext.strip().lower().lstrip('.'))
  if q.strip():
   if body:
    terms=' AND '.join('"'+t.replace('"','""')+'"*' for t in q.split()); sql+=' AND id IN (SELECT rowid FROM search WHERE search MATCH ?)'; args.append(terms)
-  else: sql+=' AND instr(lower(path),lower(?))>0'; args.append(q.strip())
- return c.execute(sql+' ORDER BY name COLLATE NOCASE LIMIT 5000',args).fetchall()
+  else:
+   c.create_function("fi_fold",1,str.casefold,deterministic=True)
+   sql+=' AND instr(fi_fold(path),?)>0'
+   args.append(q.strip().casefold())
+ fields=("name COLLATE NOCASE","ext COLLATE NOCASE","size","mtime","path COLLATE NOCASE","status COLLATE NOCASE")
+ direction="DESC" if descending else "ASC"
+ if not isinstance(limit,int) or not 1<=limit<=20000: raise ValueError("Invalid page size")
+ c.execute("SAVEPOINT result_page")
+ try:
+  if paged:
+   count=c.execute("SELECT COUNT(*) FROM ("+sql+")",args).fetchone()[0]
+   page=max(1,min(page,(count+limit-1)//limit))
+  rows=c.execute(sql+f" ORDER BY {fields[column]} {direction}, id {direction} LIMIT ? OFFSET ?",[*args,limit,(page-1)*limit]).fetchall()
+ finally:
+  c.execute("RELEASE result_page")
+ return (rows,count,page) if paged else rows
 
 class SortItem(QTableWidgetItem):
  def __init__(self,text,value): super().__init__(text); self.value=value
@@ -171,6 +191,8 @@ def preview_job(out,request):
 
 ICON_PATHS={'Prévisualiser': [[(2, 12), (7, 6), (12, 4), (17, 6), (22, 12), (17, 18), (12, 20), (7, 18), (2, 12)], [(12, 9), (15, 12), (12, 15), (9, 12), (12, 9)]], 'Ouvrir': [[(4, 4), (12, 4), (12, 10), (20, 10), (20, 20), (4, 20), (4, 4)], [(12, 4), (20, 10)], [(9, 15), (16, 15)]], 'Dossier': [[(2, 6), (9, 6), (11, 9), (22, 9), (20, 20), (2, 20), (2, 6)]], 'Exporter CSV': [[(4, 3), (15, 3), (20, 8), (20, 21), (4, 21), (4, 3)], [(8, 12), (16, 12)], [(8, 16), (16, 16)], [(15, 3), (15, 8), (20, 8)]], 'Statistiques': [[(3, 3), (3, 21), (22, 21)], [(7, 17), (7, 12)], [(12, 17), (12, 7)], [(17, 17), (17, 4)]], 'Doublons SHA-256': [[(3, 3), (15, 3), (15, 15), (3, 15), (3, 3)], [(8, 15), (8, 21), (21, 21), (21, 8), (15, 8)]], 'Réglages': [[(9, 2), (15, 2), (16, 6), (20, 5), (23, 11), (20, 14), (20, 18), (15, 22), (12, 19), (8, 22), (3, 18), (4, 14), (1, 11), (4, 5), (8, 6), (9, 2)], [(9, 9), (15, 9), (15, 15), (9, 15), (9, 9)]], 'Indexer / Actualiser': [[(20, 10), (18, 5), (12, 3), (6, 5), (3, 10)], [(15, 10), (20, 10), (20, 4)], [(4, 14), (6, 19), (12, 21), (18, 19), (21, 14)], [(4, 20), (4, 14), (9, 14)]], 'Arrêter': [[(6, 6), (18, 6), (18, 18), (6, 18), (6, 6)]], 'Lecture / Pause': [[(4, 4), (13, 12), (4, 20), (4, 4)], [(17, 5), (17, 19)], [(21, 5), (21, 19)]], 'Stop': [[(6, 6), (18, 6), (18, 18), (6, 18), (6, 6)]], 'Plein écran': [[(3, 9), (3, 3), (9, 3)], [(15, 3), (21, 3), (21, 9)], [(21, 15), (21, 21), (15, 21)], [(9, 21), (3, 21), (3, 15)]]}
 ICON_PATHS["À propos"] = [[(12,2),(19,5),(22,12),(19,19),(12,22),(5,19),(2,12),(5,5),(12,2)],[(12,10),(12,17)],[(12,6),(12,7)]]
+ICON_PATHS['calendar']=[[(3,5),(21,5),(21,21),(3,21),(3,5)],[(3,10),(21,10)],[(8,2),(8,7)],[(16,2),(16,7)],[(8,15),(10,15)],[(14,15),(16,15)]]
+ICON_PATHS['reset']=[[(3,10),(6,5),(12,3),(18,5),(21,11),(20,17),(15,21),(9,21),(5,18)],[(3,4),(3,10),(9,10)]]
 def action_icon(name):
  icon=QIcon()
  for mode,color in ((QIcon.Mode.Normal,'#e5e9f0'),(QIcon.Mode.Disabled,'#77808d')):
@@ -188,28 +210,49 @@ class Window(QWidget):
  def __init__(self):
   super().__init__(); self.setWindowTitle('File Indexer '+updater.VERSION); self.resize(1450,780); self.c=connect(); self.events=queue.Queue(); self.stop=threading.Event(); self.worker=None; self.rows=[]
   l=QVBoxLayout(self); l.setSpacing(4)
-  r=QHBoxLayout(); self.root=QLineEdit(QSettings('FileIndexer','FileIndexer').value('index/root',str(Path.home()),type=str)); r.addWidget(self.root,1); self.browse=QPushButton(tr('Parcourir…')); decorate(self.browse,'Dossier'); self.browse.setFixedHeight(28); self.browse.setStyleSheet('padding:3px 6px;'); self.browse.clicked.connect(self.browse_root); r.addWidget(self.browse); l.addLayout(r)
+  r=QHBoxLayout(); self.root=QLineEdit(QSettings('FileIndexer','FileIndexer').value('index/root',str(Path.home()),type=str)); r.addWidget(self.root,1); self.browse=QPushButton(tr('Parcourir…')); decorate(self.browse,'Dossier'); self.browse.clicked.connect(self.browse_root); r.addWidget(self.browse); l.addLayout(r)
   self.content=QCheckBox(tr('Indexer le contenu des documents (plus lent)')); self.content.setChecked(False); l.addWidget(self.content)
-  r=QHBoxLayout(); self.q=QLineEdit(); self.q.setPlaceholderText(tr('Nom, chemin ou mots recherchés…')); r.addWidget(self.q,3); self.ext=QLineEdit(); self.ext.setPlaceholderText(tr('Extension : pdf')); r.addWidget(self.ext,1); self.body=QCheckBox(tr('Inclure le texte')); r.addWidget(self.body); l.addLayout(r)
-  r=QHBoxLayout(); self.cat=QComboBox(); self.cat.addItems([tr(x) for x in ['Tous']+list(CATS)]); r.addWidget(self.cat); self.minimum=QSpinBox(); self.minimum.setRange(0,100000000); self.minimum.setSuffix(tr(' Mio min.')); r.addWidget(self.minimum); self.days=QSpinBox(); self.days.setRange(0,36500); self.days.setSuffix(tr(' jours max.')); self.days.setSpecialValueText(tr('Toutes dates')); r.addWidget(self.days); self.auto=QComboBox(); self.auto.addItems([tr('Auto : désactivé'),tr('Auto : 15 min'),tr('Auto : 60 min')]); r.addWidget(self.auto); l.addLayout(r)
+  r=QHBoxLayout(); self.q=QLineEdit(); self.q.setClearButtonEnabled(True); self.q.setPlaceholderText(tr('Nom, chemin ou mots recherchés…')); r.addWidget(self.q,3); self.ext=QLineEdit(); self.ext.setClearButtonEnabled(True); self.ext.setPlaceholderText(tr('Extension : pdf')); r.addWidget(self.ext,1); self.body=QCheckBox(tr('Inclure le texte')); r.addWidget(self.body); l.addLayout(r)
+  self.cat=QComboBox(); self.cat.addItems([tr(x) for x in ['Tous']+list(CATS)])
+  filter_ui.filters(self,l,tr,action_icon)
   self.progress=QProgressBar(); self.progress.setRange(0,0); self.progress.hide(); l.addWidget(self.progress)
-  self.table=QTableWidget(0,6); self.table.setHorizontalHeaderLabels([tr('Nom'),'Extension',tr('Taille'),tr('Modification'),tr('Chemin'),tr('Contenu')]); self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers); self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows); self.table.horizontalHeader().setSectionResizeMode(4,QHeaderView.ResizeMode.Stretch); self.setup_preview(l)
+  self.table=QTableWidget(0,6); self.table.setHorizontalHeaderLabels([tr('Nom'),'Extension',tr('Taille'),tr('Modification'),tr('Chemin'),tr('Contenu')]); self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers); self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows); self.setup_preview(l)
+  header=self.table.horizontalHeader()
+  self.table.setSelectionMode(QTableWidget.ExtendedSelection)
+  self.table.setHorizontalScrollMode(QTableWidget.ScrollPerPixel)
+  header.setSectionResizeMode(QHeaderView.Interactive)
+  header.setMinimumSectionSize(45)
+  self.table.verticalHeader().setSectionResizeMode(QHeaderView.Interactive)
+  self.table.verticalHeader().setMinimumSectionSize(20)
+  self.reset_columns()
+  state=self.settings.value("table/columns")
+  if state: header.restoreState(state)
+  self.table.verticalHeader().setDefaultSectionSize(max(20,min(160,self.settings.value("table/height",30,type=int))))
+  self.table.verticalHeader().sectionResized.connect(self.resize_rows)
+  header.setSortIndicatorShown(True)
+  header.setSectionsClickable(True)
+  header.setSortIndicator(0,Qt.AscendingOrder)
+  self.sort_column,self.descending=0,False
+  header.sectionClicked.connect(self.sort_results)
   self.root.editingFinished.connect(self.save_root)
   self.build_actions(l)
-  self.status=QLabel(tr('Prêt')); l.addWidget(self.status); self.count=QLabel(); l.addWidget(self.count)
+  self.status=QLabel(tr('Prêt')); l.addWidget(self.status); self.count=QLabel(); self.build_pages(l)
   self.debounce=QTimer(self); self.debounce.setSingleShot(True); self.debounce.timeout.connect(self.refresh)
   for w in [self.q,self.ext,self.root]: w.textChanged.connect(lambda:self.debounce.start(300))
   self.body.toggled.connect(lambda:self.debounce.start(100)); self.table.cellDoubleClicked.connect(lambda *_:self.open(False)); self.timer=QTimer(self); self.timer.timeout.connect(self.poll); self.timer.start(250); self.refresh()
-  self.cat.currentIndexChanged.connect(lambda _:self.debounce.start(200)); self.minimum.valueChanged.connect(lambda _:self.debounce.start(200)); self.days.valueChanged.connect(lambda _:self.debounce.start(200)); self.auto_timer=QTimer(self); self.auto_timer.timeout.connect(self.start); self.auto.currentIndexChanged.connect(self.schedule)
+  self.cat.currentIndexChanged.connect(lambda _:self.debounce.start(200)); self.minimum.textChanged.connect(lambda _:self.debounce.start(200)); self.auto_timer=QTimer(self); self.auto_timer.timeout.connect(self.start); self.auto.currentIndexChanged.connect(self.schedule)
   geometry=self.settings.value("window/geometry"); splitstate=self.settings.value("window/split")
   if geometry: self.restoreGeometry(geometry)
   if splitstate: self.split.restoreState(splitstate)
   self.update_label=QLabel(tr("Mises à jour : en attente")); l.addWidget(self.update_label); self.update_progress=QProgressBar(); self.update_progress.hide(); l.addWidget(self.update_progress)
   self.update_busy=False; self.update_events=queue.Queue(); self.update_timer=QTimer(self); self.update_timer.timeout.connect(self.poll_updates); self.update_timer.start(300)
-  if self.settings.value("updates/enabled",True,type=bool): QTimer.singleShot(1500,lambda:self.check_updates(False))
+  self.startup_check=QTimer(self)
+  self.startup_check.setSingleShot(True)
+  self.startup_check.timeout.connect(lambda:self.check_updates(False))
+  if self.settings.value("updates/enabled",True,type=bool): self.startup_check.start(1500)
  def build_actions(self,l):
   self.menu=QMenuBar(self); l.setMenuBar(self.menu)
-  self.toolbar=QToolBar(self); self.toolbar.setIconSize(QSize(16,16)); self.toolbar.setStyleSheet('QToolBar {spacing:4px;padding:0px;border:0;} QToolButton {padding:3px 6px; min-height:20px; border:1px solid #394658; border-radius:3px;} QToolButton:hover {background:#304966;} QToolButton:disabled {color:#77808d;}'); l.insertWidget(0,self.toolbar)
+  self.toolbar=QToolBar(self); self.toolbar.setIconSize(QSize(16,16)); l.insertWidget(0,self.toolbar)
   menus={name:self.menu.addMenu(tr(name)) for name in ('Fichier','Indexation','Outils','Affichage','Aide')}
   self.actions={}
   def add(menu,title,fn,shortcut=None,tool=False):
@@ -222,24 +265,98 @@ class Window(QWidget):
   add('Indexation','Statistiques',self.stats,None,True)
   add('Outils','Doublons SHA-256',self.dupes,None,True); self.toolbar.addSeparator(); add('Outils','Réglages',self.preferences,None,True)
   add('Aide','Rechercher une mise à jour',lambda:self.check_updates(True)); add('Aide','GitHub',lambda:__import__('webbrowser').open('https://github.com/'+updater.REPO)); add('Aide','À propos',self.about)
+  add("Affichage","Réinitialiser les dimensions",self.reset_columns)
+  self.remove_action=add("Fichier","Supprimer les fichiers…",self.delete_selected)
+  self.remove_key=QShortcut(QKeySequence("Delete"),self.table)
+  self.remove_key.setContext(Qt.WidgetShortcut)
+  self.remove_key.activated.connect(self.delete_selected)
   self.show_toolbar=menus['Affichage'].addAction(tr('Afficher la barre d’outils')); self.show_toolbar.setCheckable(True); self.show_toolbar.setChecked(self.settings.value('ui/toolbar',True,type=bool)); self.show_toolbar.toggled.connect(self.toolbar_visibility)
   self.show_preview=menus['Affichage'].addAction(tr('Volet de prévisualisation')); self.show_preview.setCheckable(True); self.show_preview.setChecked(True); self.show_preview.toggled.connect(self.preview_panel.setVisible)
   self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu); self.table.customContextMenuRequested.connect(self.context_actions); self.table.itemSelectionChanged.connect(self.sync_actions)
+  self.toolbar.widgetForAction(self.go).setObjectName('primary')
+  self.toolbar.widgetForAction(self.cancel).setObjectName('stop')
   self.apply_toolbar(); self.sync_actions()
  def toolbar_visibility(self,value):
   self.settings.setValue('ui/toolbar',value); self.toolbar.setVisible(value)
  def apply_toolbar(self):
   mode=self.settings.value('ui/toolbar_mode','compact'); self.toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly if mode=='icons' else Qt.ToolButtonStyle.ToolButtonTextBesideIcon); self.toolbar.setIconSize(QSize(22,22) if mode=='normal' else QSize(16,16)); self.toolbar_visibility(self.settings.value('ui/toolbar',True,type=bool))
  def sync_actions(self):
+  self.remove_action.setEnabled(self.go.isEnabled() and self.table.selectionModel().hasSelection())
   selected=self.table.currentRow()>=0 and self.table.item(self.table.currentRow(),4) is not None
   for name in ('Prévisualiser','Ouvrir','Dossier'): self.actions[name].setEnabled(selected)
   self.browse.setEnabled(self.root.isEnabled()); self.actions['Doublons SHA-256'].setEnabled(self.go.isEnabled())
  def context_actions(self,pos):
   item=self.table.itemAt(pos)
   if item is None:return
-  self.table.selectRow(item.row()); menu=QMenu(self)
+  if not item.isSelected(): self.table.selectRow(item.row())
+  menu=QMenu(self)
   for name in ('Prévisualiser','Ouvrir','Dossier'): menu.addAction(self.actions[name])
+  menu.addSeparator()
+  menu.addAction(self.remove_action)
   menu.exec(self.table.viewport().mapToGlobal(pos))
+ def resize_rows(self,index,old,height):
+  v=self.table.verticalHeader()
+  v.blockSignals(True)
+  try:
+   height=max(20,min(height,160))
+   v.setDefaultSectionSize(height)
+   v.resizeSection(index,height)
+   self.settings.setValue("table/height",height)
+  finally: v.blockSignals(False)
+ def reset_columns(self):
+  for col,width in enumerate((220,95,105,155,455,125)): self.table.setColumnWidth(col,width)
+  self.table.verticalHeader().setDefaultSectionSize(30)
+  if self.table.rowCount(): self.resize_rows(0,0,30)
+ def confirm_removal(self,rows):
+  d=QDialog(self)
+  d.setWindowTitle(tr("Supprimer les fichiers…"))
+  d.resize(760,390)
+  layout=QVBoxLayout(d)
+  warning=QLabel(tr("Supprimer définitivement ces fichiers du disque ou du NAS ? La corbeille Windows ne sera pas utilisée."))
+  warning.setWordWrap(True)
+  layout.addWidget(warning)
+  paths=QPlainTextEdit()
+  paths.setReadOnly(True)
+  paths.setPlainText("\n".join(r[0] for r in rows))
+  layout.addWidget(paths)
+  word=tr("SUPPRIMER")
+  layout.addWidget(QLabel(tr("Pour confirmer, saisissez ")+word))
+  entry=QLineEdit()
+  layout.addWidget(entry)
+  buttons=QHBoxLayout()
+  buttons.addStretch()
+  cancel=QPushButton(tr("Annuler"))
+  cancel.clicked.connect(d.reject)
+  cancel.setDefault(True)
+  buttons.addWidget(cancel)
+  remove=QPushButton(tr("Supprimer")+" ("+str(len(rows))+")")
+  remove.setAutoDefault(False)
+  remove.setStyleSheet("QPushButton:enabled{background:#a22b40;color:white}")
+  remove.setEnabled(False)
+  entry.textChanged.connect(lambda t:remove.setEnabled(t==word))
+  remove.clicked.connect(d.accept)
+  buttons.addWidget(remove)
+  layout.addLayout(buttons)
+  entry.setFocus()
+  return d.exec()==QDialog.Accepted
+ def delete_selected(self):
+  import removal
+  if not self.go.isEnabled() or self.debounce.isActive(): return
+  rows=tuple(self.rows[i.row()] for i in self.table.selectionModel().selectedRows())
+  if not rows:return
+  root=self.rootpath()
+  if not self.confirm_removal(rows) or not self.go.isEnabled() or root!=self.rootpath():return
+  self.stop_media()
+  self.hover_timer.stop()
+  self.preview_wanted=None
+  self.stop.clear()
+  self.go.setEnabled(False)
+  self.root.setEnabled(False)
+  self.cancel.setEnabled(True)
+  self.progress.show()
+  self.sync_actions()
+  self.worker=threading.Thread(target=removal.run,args=(connect,root,rows,self.stop,self.events),daemon=True)
+  self.worker.start()
  def about(self):
   box=QMessageBox(self); box.setWindowTitle(tr("À propos")); box.setTextFormat(Qt.TextFormat.RichText); box.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction); box.setText("<b>File Indexer "+updater.VERSION+"</b><br>"+tr("Recherche et prévisualisation locale et réseau")+"<br><a href=\"https://github.com/"+updater.REPO+"\">GitHub</a><br>"+tr("Licence du projet à confirmer avant publication.")); box.setIconPixmap(self.windowIcon().pixmap(64,64)); box.exec()
  def preferences(self):
@@ -251,7 +368,17 @@ class Window(QWidget):
   language=QComboBox(); language.addItem('Français','fr'); language.addItem('English','en'); language.setCurrentIndex(1 if LANG=='en' else 0); general.addWidget(QLabel(tr('Langue (redémarrage requis)'))); general.addWidget(language)
   display=tab(tr('Affichage')); toolbar_visible=QCheckBox(tr('Afficher la barre d’outils')); toolbar_visible.setChecked(self.show_toolbar.isChecked()); display.addWidget(toolbar_visible); toolbar_mode=QComboBox()
   for label,value in [('Compacte','compact'),('Icônes seules','icons'),('Standard','normal')]: toolbar_mode.addItem(tr(label),value)
-  toolbar_mode.setCurrentIndex(max(0,toolbar_mode.findData(self.settings.value('ui/toolbar_mode','compact')))); display.addWidget(toolbar_mode); display.addStretch()
+  toolbar_mode.setCurrentIndex(max(0,toolbar_mode.findData(self.settings.value('ui/toolbar_mode','compact')))); display.addWidget(toolbar_mode)
+  display.addWidget(QLabel(tr("Résultats par page")))
+  sizes=QSpinBox()
+  sizes.setObjectName("resultsPerPage")
+  sizes.setRange(1,20000)
+  sizes.setValue(self.page_size)
+  sizes.setAccelerated(True)
+  sizes.setSuffix("   (1 – 20 000)")
+  display.addWidget(sizes)
+  display.addWidget(QLabel(tr("Les grandes pages peuvent ralentir l’affichage. Le CSV exporte la page visible.")))
+  display.addStretch()
   updates=tab(tr('Mises à jour')); enabled=QCheckBox(tr('Vérifier au démarrage')); enabled.setChecked(self.settings.value('updates/enabled',True,type=bool)); automatic=QCheckBox(tr('Installer automatiquement')); automatic.setChecked(self.settings.value('updates/auto',False,type=bool)); automatic.setChecked(False); automatic.setEnabled(False); automatic.setToolTip(tr('Installation automatique suspendue : signature requise.')); updates.addWidget(enabled); updates.addWidget(automatic); updates.addWidget(QLabel('GitHub: '+updater.REPO+' — '+updater.VERSION)); check=QPushButton(tr('Rechercher une mise à jour')); check.clicked.connect(lambda:self.check_updates(True)); updates.addWidget(check); updates.addStretch()
   storage=tab(tr('Stockage et journaux'))
   def pathfield(label,value,file):
@@ -287,7 +414,11 @@ class Window(QWidget):
       finally: dest.close()
      except Exception:
       target.unlink(missing_ok=True); raise
-    self.settings.setValue('ui/toolbar_mode',toolbar_mode.currentData()); self.show_toolbar.setChecked(toolbar_visible.isChecked()); self.apply_toolbar()
+    if sizes.value()!=self.page_size:
+     self.page_size=sizes.value()
+     self.settings.setValue("ui/page_size",self.page_size)
+     self.refresh()
+    self.settings.setValue('ui/toolbar_mode' ,toolbar_mode.currentData()); self.show_toolbar.setChecked(toolbar_visible.isChecked()); self.apply_toolbar()
     self.settings.setValue('ui/language',language.currentData()); self.settings.setValue('updates/enabled',enabled.isChecked()); self.settings.setValue('updates/auto',enabled.isChecked() and automatic.isChecked())
     if language.currentData()!=LANG: QMessageBox.information(d,tr('Redémarrage requis'),tr('La langue sera appliquée au prochain démarrage.'))
     self.settings.setValue('storage/db',str(target)); self.settings.setValue('storage/logs',str(logtarget)); self.settings.setValue('media/fallback',fallback.isChecked()); self.hover.setChecked(hover.isChecked()); self.decoder.setCurrentIndex(decoder.currentIndex()); self.settings.sync()
@@ -349,7 +480,7 @@ class Window(QWidget):
    __import__('webbrowser').open('https://github.com/'+updater.REPO+'/releases')
  def schedule(self,i):
   self.auto_timer.stop()
-  if i: self.auto_timer.start([0,15,60][i]*60000)
+  if i: self.auto_timer.start(self.auto.itemData(i)*60000)
  def report(self,title,txt):
   d=QDialog(self); d.setWindowTitle(title); d.resize(850,550); l=QVBoxLayout(d); t=QPlainTextEdit(txt); t.setReadOnly(True); l.addWidget(t); d.exec()
  def stats(self):
@@ -368,19 +499,19 @@ class Window(QWidget):
      if path: field.setText(os.path.normpath(path))
     browse.clicked.connect(choose)
    else: l.addWidget(f)
-  minimum=QSpinBox(); minimum.setRange(0,100000000); minimum.setSuffix(tr(' Mio min.')); l.addWidget(minimum)
+  size_row=QHBoxLayout(); l.addLayout(size_row); minimum,unit=filter_ui.size_controls(size_row,tr)
   cache=QCheckBox(tr('Réutiliser les empreintes (taille et dates inchangées)')); cache.setChecked(self.settings.value('duplicates/cache',False,type=bool)); l.addWidget(cache)
   buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel); l.addWidget(buttons); buttons.accepted.connect(d.accept); buttons.rejected.connect(d.reject)
   buttons.button(QDialogButtonBox.StandardButton.Ok).setText(tr('OK')); buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(tr('Annuler'))
   if not d.exec():return
   if fields[1].text().strip() and not fields[0].text().strip():
    QMessageBox.warning(self,tr('Doublons'),tr('Indique les deux dossiers à comparer.')); return
-  self.settings.setValue('duplicates/cache',cache.isChecked()); self.stop.clear(); self.cancel.setEnabled(True); self.go.setEnabled(False); self.root.setEnabled(False); self.progress.show(); self.worker=threading.Thread(target=duplicates,args=(self.rootpath(),self.stop,self.events,fields[0].text().strip(),fields[2].text(),minimum.value()*1048576,cache.isChecked(),fields[1].text().strip()),daemon=True); self.worker.start(); self.sync_actions()
+  self.settings.setValue('duplicates/cache',cache.isChecked()); self.stop.clear(); self.cancel.setEnabled(True); self.go.setEnabled(False); self.root.setEnabled(False); self.progress.show(); self.worker=threading.Thread(target=duplicates,args=(self.rootpath(),self.stop,self.events,fields[0].text().strip(),fields[2].text(),filter_ui.byte_limit(minimum,unit),cache.isChecked(),fields[1].text().strip()),daemon=True); self.worker.start(); self.sync_actions()
  def duplicate_report(self,result):
   groups,errors,partial=result; d=QDialog(self); d.setWindowTitle(tr('Doublons SHA-256')); d.resize(950,550); l=QVBoxLayout(d)
   l.addWidget(QLabel(tr('Analyse partielle' if partial else 'Analyse terminée')+f' • {errors} '+tr('erreurs')))
   l.addWidget(QLabel(tr('Groupes')+f' : {len(groups)} • '+tr('Fichiers')+f' : {sum(len(paths) for _,_,paths in groups)} • '+tr('Espace logique récupérable estimé')+' : '+fmt_size(sum(size*(len(paths)-1) for size,_,paths in groups))))
-  table=QTableWidget(0,3); table.setHorizontalHeaderLabels([tr('Groupes'),tr('Taille'),tr('Chemin')]); table.horizontalHeader().setSectionResizeMode(2,QHeaderView.ResizeMode.Stretch); table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers); table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows); l.addWidget(table)
+  table=QTableWidget(0,3); table.setHorizontalHeaderLabels([tr('Groupes'),tr('Taille'),tr('Chemin')]); table.horizontalHeader().setSectionResizeMode(QHeaderView.Interactive); table.setColumnWidth(2,550); table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers); table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows); l.addWidget(table)
   for i,(size,digest,paths) in enumerate(groups,1):
    for path in paths:
     row=table.rowCount(); table.insertRow(row)
@@ -430,20 +561,91 @@ class Window(QWidget):
  def poll(self):
   while not self.events.empty():
    kind,msg=self.events.get();
+   if kind=="deleted":
+    removed,total,failures=msg
+    self.cancel.setEnabled(False)
+    self.progress.hide()
+    self.go.setEnabled(True)
+    self.root.setEnabled(True)
+    self.refresh(self.current_page)
+    self.status.setText(tr("Fichiers supprimés")+f" : {removed} / {total}")
+    if failures:self.report(tr("Échecs de suppression"),"\n".join(failures))
+    continue
    if kind != "duplicates" and (not self.stop.is_set() or kind != "progress"): self.status.setText(msg)
    if kind in ('done','duplicates'):
     self.cancel.setEnabled(False); self.progress.hide(); self.go.setEnabled(True); self.root.setEnabled(True); self.refresh()
     self.sync_actions()
     if kind=='duplicates': self.status.setText(tr('Analyse des doublons terminée')); self.duplicate_report(msg)
- def refresh(self):
+ def sort_results(self,column):
+  header=self.table.horizontalHeader()
+  descending=not self.descending if column==self.sort_column else column in (2,3)
+  self.sort_column,self.descending=column,descending
+  header.setSortIndicator(column,Qt.DescendingOrder if descending else Qt.AscendingOrder)
+  self.debounce.stop()
+  self.refresh()
+  self.table.scrollToTop()
+ def build_pages(self,layout):
+  try: n=int(self.settings.value("ui/page_size",5000))
+  except (TypeError,ValueError,OverflowError): n=5000
+  self.page_size=n if 1<=n<=20000 else 5000
+  self.current_page=self.last_page=1
+  bar=QHBoxLayout()
+  layout.addLayout(bar)
+  bar.addWidget(self.count,1)
+  def button(label,fn):
+   b=QPushButton(tr(label))
+   b.clicked.connect(lambda _:self.goto_page(fn()))
+   bar.addWidget(b)
+   return b
+  self.first_btn=button("«",lambda:1)
+  self.first_btn.setToolTip(tr("Première page"))
+  self.back_btn=button("‹ Précédente",lambda:self.current_page-1)
+  bar.addWidget(QLabel(tr("Page")))
+  self.page_number=QSpinBox()
+  self.page_number.setKeyboardTracking(False)
+  self.page_number.setMinimumWidth(75)
+  self.page_number.valueChanged.connect(self.goto_page)
+  bar.addWidget(self.page_number)
+  self.page_total=QLabel()
+  bar.addWidget(self.page_total)
+  self.forward_btn=button("Suivante ›",lambda:self.current_page+1)
+  self.last_btn=button("»",lambda:self.last_page)
+  self.last_btn.setToolTip(tr("Dernière page"))
+ def goto_page(self,page):
+  if self.debounce.isActive():
+   self.debounce.stop()
+   page=1
+  self.refresh(page)
+ def update_pages(self,count):
+  self.last_page=max(1,(count+self.page_size-1)//self.page_size)
+  self.page_number.blockSignals(True)
+  self.page_number.setRange(1,self.last_page)
+  self.page_number.setValue(self.current_page)
+  self.page_number.blockSignals(False)
+  self.page_number.setEnabled(self.last_page>1)
+  self.page_total.setText(f"/ {self.last_page}")
+  for b in (self.first_btn,self.back_btn): b.setEnabled(self.current_page>1)
+  for b in (self.forward_btn,self.last_btn): b.setEnabled(self.current_page<self.last_page)
+  offset=(self.current_page-1)*self.page_size
+  fmt=lambda n:f"{n:,}".replace(","," ")
+  self.count.setText(tr("{a}–{b} sur {n} résultats").format(a=fmt(offset+1 if count else 0),b=fmt(offset+len(self.rows)),n=fmt(count)))
+ def refresh(self,page=1):
   self.stop_media(); self.hover_timer.stop(); self.hover_path=None; self.preview_wanted=None; self.preview_shown=None; self.preview_image=None; self.preview_scroll.hide(); self.preview_text.show(); self.preview_text.clear(); self.preview_info.setText(tr("Sélectionne un fichier")); self.page.clear(); self.prev.setEnabled(False); self.next.setEnabled(False); self.table.blockSignals(True)
   try:
-   self.rows=find(self.c,self.rootpath(),self.q.text(),self.ext.text(),self.body.isChecked(),(["Tous"]+list(CATS))[self.cat.currentIndex()],self.minimum.value(),self.days.value()); self.table.setSortingEnabled(False); self.table.setRowCount(len(self.rows))
+   header=self.table.horizontalHeader()
+   self.table.clearSelection()
+   self.table.setCurrentCell(-1,-1)
+   self.rows,matches,self.current_page=find(self.c,self.rootpath(),self.q.text(),self.ext.text(),self.body.isChecked(),(["Tous"]+list(CATS))[self.cat.currentIndex()],period=self.period,min_bytes=filter_ui.byte_limit(self.minimum,self.unit),column=header.sortIndicatorSection(),descending=header.sortIndicatorOrder()==Qt.DescendingOrder,limit=self.page_size,page=page,paged=True); self.table.setRowCount(len(self.rows))
    for i,(p,n,e,s,m,t) in enumerate(self.rows):
     for j,v in enumerate([n,e,fmt_size(s),fmt_date(m),p,t]): self.table.setItem(i,j,SortItem(v, (s if s is not None else -1) if j==2 else (m if m is not None else -2**63) if j==3 else v.casefold()))
-   self.table.setSortingEnabled(True)
-   total=self.c.execute('SELECT count(*) FROM files WHERE root=?',(self.rootpath(),)).fetchone()[0]; self.count.setText(tr('{shown} résultats affichés (max. 5000) • {total} fichiers indexés').format(shown=len(self.rows),total=total))
-  except Exception as e: self.count.setText(str(e))
+   self.update_pages(matches)
+   self.table.scrollToTop()
+  except Exception as e:
+   self.rows=[]
+   self.table.setRowCount(0)
+   self.current_page=1
+   self.update_pages(0)
+   self.count.setText(str(e))
   finally: self.table.blockSignals(False); self.sync_actions()
  def setup_preview(self,l):
   self.preview_out=queue.Queue(); self.preview_busy=False; self.preview_wanted=None; self.preview_shown=None; self.preview_image=None; self.hover_path=None
@@ -620,7 +822,8 @@ class Window(QWidget):
  def closeEvent(self,e):
   if self.worker and self.worker.is_alive(): self.stop.set(); QMessageBox.information(self,tr('Indexation'),tr('Arrêt demandé. Attends la fin de la lecture réseau puis ferme la fenêtre.')); e.ignore()
   else:
-   self.save_root(); self.stop_media(); self.settings.setValue("window/geometry",self.saveGeometry()); self.settings.setValue("window/split",self.split.saveState()); self.settings.sync()
+   self.media_timer.stop(); self.startup_check.stop(); self.timer.stop(); self.debounce.stop(); self.preview_timer.stop(); self.auto_timer.stop(); self.hover_timer.stop(); self.update_timer.stop()
+   self.settings.setValue("table/columns",self.table.horizontalHeader().saveState()); self.save_root(); self.stop_media(); self.settings.setValue("window/geometry",self.saveGeometry()); self.settings.setValue("window/split",self.split.saveState()); self.settings.sync()
    self.release_engine()
    if self.vlc_dll is not None: self.vlc_dll.close()
    self.c.close(); e.accept()
@@ -661,6 +864,29 @@ def migrate_settings(settings):
 if __name__=='__main__':
  import logging
  from logging.handlers import RotatingFileHandler
+ if sys.argv[1:]==["--self-test"]:
+  import tempfile
+  os.environ["QT_QPA_PLATFORM"]="offscreen"
+  app=QApplication([])
+  with tempfile.TemporaryDirectory() as tmp:
+   isolated=QSettings(tmp+"/test.ini",QSettings.IniFormat)
+   isolated.setValue("updates/enabled",False)
+   isolated.setValue("index/root",tmp)
+   isolated.setValue("ui/page_size",7)
+   QSettings=lambda *args:isolated
+   DB=Path(tmp)/"test.db"
+   w=Window()
+   w.show()
+   app.processEvents()
+   w.c.executemany("INSERT INTO files(path,root,name,ext,size,mtime,status) VALUES(?,?,?,'txt',?,0,'ok')",[(str(i),w.rootpath(),str(i),i) for i in range(17)])
+   w.refresh()
+   w.sort_results(2)
+   ok=len(w.rows)==7 and w.rows[0][3]==16
+   w.last_btn.click()
+   ok=ok and len(w.rows)==3 and w.rows[-1][3]==0 and w.table.rowCount()==3
+   w.hide()
+   w.c.close()
+  sys.exit(0 if ok else 1)
  app=QApplication(sys.argv)
  if os.name=='nt':
   import ctypes
@@ -688,4 +914,4 @@ if __name__=='__main__':
   logging.getLogger('application').error('Exception Python',exc_info=(kind,value,tb))
   QMessageBox.critical(None,'File Indexer — erreur',str(value))
  sys.excepthook=report_exception
- app.setStyle('Fusion'); app.setStyleSheet('QWidget {background:#171c25;color:#e5e9f0;font-size:13px;} QLineEdit,QTableWidget {background:#222a36;border:1px solid #394658;padding:5px;} QPushButton {background:#304966;border:1px solid #486583;padding:8px;border-radius:5px;} QPushButton:disabled {color:#777;background:#252b35;border-color:#343b46;} QHeaderView::section {background:#293546;padding:6px;} QTableWidget::item:selected {background:#355d85;}'); w=Window(); w.show(); sys.exit(app.exec())
+ app.setStyle('Fusion'); app.setStyleSheet('QWidget {background:#171c25;color:#e5e9f0;font-size:13px;} QLineEdit,QTableWidget {background:#222a36;border:1px solid #394658;padding:5px;} QPushButton {background:#304966;border:1px solid #486583;padding:8px;border-radius:5px;} QPushButton:disabled {color:#777;background:#252b35;border-color:#343b46;} QHeaderView::section {background:#293546;padding:6px;} QTableWidget::item:selected {background:#355d85;}'+filter_ui.STYLE); w=Window(); w.show(); sys.exit(app.exec())

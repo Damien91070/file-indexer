@@ -27,3 +27,11 @@ EN.update({
     "Plus tard": "Later",
     "Cette version est disponible uniquement sous forme de sources.": "This release is available as source code only."
 })
+
+EN.update({"Aujourd’hui":"Today","Hier":"Yesterday","7 jours":"7 days","30 jours":"30 days","Ce mois":"This month","Du":"From","Au":"To","Toutes tailles":"Any size","Taille minimale en Mio":"Minimum size in MiB","Date de modification":"Modified date","Indexation automatique":"Automatic indexing","Réinitialiser":"Reset","Effacer les critères de recherche":"Clear search filters","Annuler":"Cancel","Appliquer":"Apply","Seuils":"Sizes"})
+
+EN.update({"Octets":"Bytes","Ko":"KB","Mo":"MB","Go":"GB","To":"TB","Taille min.":"Min. size","Taille minimale (1 Ko = 1 000 octets)":"Minimum size (1 KB = 1,000 bytes)"})
+
+EN.update({"Résultats par page":"Results per page","Les grandes pages peuvent ralentir l’affichage. Le CSV exporte la page visible.":"Large pages may be slower. CSV exports the current page.","Première page":"First page","Dernière page":"Last page","‹ Précédente":"‹ Previous","Suivante ›":"Next ›","{a}–{b} sur {n} résultats":"{a}–{b} of {n} results"})
+
+EN.update({"Réinitialiser les dimensions":"Reset table dimensions","Supprimer les fichiers…":"Delete files…","Supprimer définitivement ces fichiers du disque ou du NAS ? La corbeille Windows ne sera pas utilisée.":"Permanently delete these files from disk or NAS? This bypasses the Windows Recycle Bin.","SUPPRIMER":"DELETE","Pour confirmer, saisissez ":"To confirm, type ","Supprimer":"Delete","Fichiers supprimés":"Deleted files","Échecs de suppression":"Deletion errors"})

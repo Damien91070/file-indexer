@@ -1,8 +1,18 @@
-# File Indexer 2.4.9
+# File Indexer 2.4.14
 
 English
 
 File Indexer est un logiciel Windows x64 de recherche dans les dossiers locaux, les partages NAS et les lecteurs réseau accessibles. L'indexation SQLite FTS5 fonctionne localement, sans indexation cloud ni abonnement.
+
+## Nouveautés de la v2.4.14
+
+- Triez tous les résultats avant pagination. Dans **Réglages → Affichage**, choisissez de 1 à 20 000 lignes par page.
+- Filtrez par période avec le calendrier et par taille minimale en octets, Ko, Mo, Go ou To.
+- Faites glisser les bordures des en-têtes pour régler les colonnes et la hauteur des lignes.
+
+**Suppression définitive** — Sélectionnez les fichiers de la page avec Ctrl ou Maj, appuyez sur Suppr et vérifiez les chemins avant de saisir `SUPPRIMER`. Les fichiers sont supprimés du disque ou du NAS sans passer par la corbeille Windows. La récupération sur un partage dépend de sa configuration.
+
+Cette version est distribuée sous forme de code source uniquement. Consultez la section Compilation et le [bilan des tests](VALIDATION.md).
 
 ## Fonctionnalités
 - Recherche par nom ou dans le contenu des documents (indexation facultative).
@@ -13,7 +23,7 @@ File Indexer est un logiciel Windows x64 de recherche dans les dossiers locaux, 
 - Interface française et anglaise, stockage et décodage vidéo configurables.
 
 ## Installation et utilisation
-Téléchargez l'installateur ou le ZIP portable depuis GitHub Releases dès leur publication. Python et VLC ne sont pas requis séparément. Extrayez le ZIP localement en conservant tous les fichiers. La version portable utilise également les données utilisateur locales.
+Compilez l’application localement en suivant les instructions ci-dessous.
 
 Sélectionnez un dossier accessible, cliquez sur Indexer / Actualiser, puis recherchez. L'indexation du contenu est facultative. Conservez la base SQLite sur un disque local. Pour relire les fichiers lors de la recherche de doublons, désactivez le cache facultatif. Les aperçus Office natifs sont simplifiés ; les feuilles affichent jusqu'à 200 lignes et 30 colonnes. LibreOffice utilise une copie locale temporaire, un profil séparé et un délai maximal de 25 secondes, avec repli natif lorsque possible.
 

@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.4.14 — 27/12/2026
+
+Dimensions du tableau mémorisées, suppression réelle avec confirmation, accélération des tris nom et taille, correction du suivi des indexations rapprochées et de la fermeture des fenêtres. Voir VALIDATION.md.
+
+## 2.4.13 — 27/12/2026
+
+- Réglages > Affichage : saisir de 1 à 20 000 résultats par page, 5 000 par défaut.
+- Compteur et page lus dans un même instantané SQLite.
+- Recherche des chemins sans distinction de casse Unicode.
+- Diagnostic local isolé avec FileIndexer.exe --self-test. Code 0 en cas de succès.
+
+## 2.4.12 — 27/12/2026
+
+Pagination, accès direct et nombre de résultats par page dans Réglages > Affichage. Export CSV de la page courante.
+
+## 2.4.11 — 27/12/2026
+
+- Le tri porte sur tous les fichiers filtrés avant la limite des 5 000 lignes affichées et exportées. Taille et Modification commencent en ordre décroissant.
+- Taille minimale dans la recherche et les doublons en octets, Ko, Mo, Go ou To (base 1 000). Virgule et point acceptés. La colonne Taille conserve ses unités binaires.
+- Le calendrier de la 2.4.10 affiche la période active en bleu. Réinitialiser efface les critères.
+
+
 ## 2.4.9
 - Display an update notification at startup when a newer stable release is available.
 - Show installed and available versions.

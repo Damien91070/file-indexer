@@ -1,8 +1,18 @@
-# File Indexer 2.4.9
+# File Indexer 2.4.14
 
 [Français](README.fr.md)
 
 File Indexer is a Windows x64 application for searching local folders, NAS shares and accessible network drives. Indexing runs locally using SQLite FTS5, without cloud indexing or subscriptions.
+
+## What's new in v2.4.14
+
+- Sort all matching files before pagination. Choose 1 to 20,000 rows per page under **Settings → Display**.
+- Filter by date range using the calendar and set a minimum size in bytes, KB, MB, GB or TB.
+- Drag header borders to resize columns and rows.
+
+**Permanent deletion** — Select files on the current page with Ctrl or Shift, press Delete and review the paths before typing `DELETE`. This removes the files from disk or NAS and bypasses the Windows Recycle Bin. Recovery on a network share depends on server settings.
+
+This is a source-only release. See the build instructions and [test results in French](VALIDATION.md).
 
 ## Features
 - Search by filename or optionally indexed document content.
@@ -13,7 +23,7 @@ File Indexer is a Windows x64 application for searching local folders, NAS share
 - French and English interface, configurable storage and video decoding.
 
 ## Installation and use
-Download the installer or portable ZIP from [GitHub Releases](https://github.com/Damien91070/file-indexer/releases) when available. No separate Python or VLC installation is required. Extract the portable archive locally and keep all files together. Portable mode also uses local user data.
+Build the application locally using the instructions below.
 
 Choose an accessible folder, select Index / Refresh, then search. Content indexing is opt-in. Keep the SQLite database on a local disk. For duplicate detection, disable the optional hash cache to reread files. Built-in Office previews are simplified; spreadsheets display up to 200 rows and 30 columns per sheet. LibreOffice conversion uses a temporary local copy, separate profile and 25-second timeout, with built-in fallback where supported.
 
@@ -34,9 +44,3 @@ GNU AGPL-3.0-only; see [LICENSE](LICENSE). Third-party components retain their o
 
 See [THIRD_PARTY_SOURCES.md](THIRD_PARTY_SOURCES.md)
 for upstream source references and redistribution information.
-
-## Changes in v2.4.8
-
-- Automatically remembers the last indexing folder.
-- Supports update notifications for source-only GitHub releases.
-- Precompiled public binaries remain unavailable pending redistribution review.
